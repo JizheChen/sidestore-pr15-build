@@ -1,4 +1,4 @@
-name: Build SideStore with SideSign PR17
+name: Build SideStore with BariStore Retry Fix
 
 on:
   push:
@@ -22,21 +22,16 @@ jobs:
           sudo xcode-select -s "$LATEST_XCODE"
           xcodebuild -version
 
-      - name: Clone SideStore at fixed Nightly commit
+      - name: Clone SideStore and apply patches
         run: |
-          git clone https://github.com/SideStore/SideStore.git src
-          cd src
-          git checkout --detach cd260851ae99bf1fc946b123db24e89c8cd21dc6
-          git submodule update --init --recursive
-          HEAD_SHA=$(git -C Dependencies/SideSign rev-parse HEAD)
-          echo "SideSign HEAD: $HEAD_SHA"
-          test "$HEAD_SHA" = "752d1ef602aa792a432ffa1e71646dc1ecf7363c"
-
-      - name: Apply SideSign PR #17
-        run: |
-          curl -fsSL https://github.com/SideStore/SideSign/pull/17.diff -o pr17.diff
-          git -C src/Dependencies/SideSign apply --check "$PWD/pr17.diff"
-          git -C src/Dependencies/SideSign apply "$PWD/pr17.diff"
+          git clone https://github.com/LiveContainer/SideStore.git src
+          git -C src fetch origin 6c257acf15ef95a47759aaf4ff73819d5305d03a
+          git -C src checkout --detach 6c257acf15ef95a47759aaf4ff73819d5305d03a
+          git -C src submodule update --init --recursive
+          curl -fsSL https://raw.githubusercontent.com/itzzArshad/livecontainer-sidestore-fix/main/patches/SideStore.patch -o SideStore.patch
+          curl -fsSL https://raw.githubusercontent.com/itzzArshad/livecontainer-sidestore-fix/main/patches/SideSign.patch -o SideSign.patch
+          git -C src apply "$PWD/SideStore.patch"
+          git -C src/Dependencies/SideSign apply "$PWD/SideSign.patch"
 
       - name: Install ldid
         run: |
@@ -48,15 +43,3 @@ jobs:
       - name: Build SideStore IPA
         working-directory: src
         run: |
-          python3 scripts/ci/workflow.py set-marketing-version "0.7.0-pr17+cd260851"
-          make -B build
-          make fakesign
-          make ipa
-          ls -lh SideStore.ipa
-          shasum -a 256 SideStore.ipa
-
-      - name: Upload SideStore IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: SideStore-pr17-${{ matrix.os }}
-          path: src/SideStore.ipa
