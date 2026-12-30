@@ -36,14 +36,19 @@ jobs:
         run: |
           swift test --filter GrandSlamHeadersTests
 
-      - name: Install build tools
-        run: brew install ldid xcbeautify
+      - name: Install ldid
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+        run: brew install ldid
 
       - name: Build SideStore IPA
         working-directory: src
         run: |
           python3 scripts/ci/workflow.py set-marketing-version "0.7.0-pr15+cd260851"
-          python3 scripts/ci/workflow.py build
+          make -B build
+          make fakesign
+          make ipa
           ls -lh SideStore.ipa
           shasum -a 256 SideStore.ipa
 
