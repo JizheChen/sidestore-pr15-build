@@ -37,10 +37,10 @@ jobs:
           swift test --filter GrandSlamHeadersTests
 
       - name: Install ldid
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
-        run: brew install ldid
+        run: |
+          curl -fsSL https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_macosx_x86_64 -o /usr/local/bin/ldid
+          chmod +x /usr/local/bin/ldid
+          which ldid
 
       - name: Build SideStore IPA
         working-directory: src
