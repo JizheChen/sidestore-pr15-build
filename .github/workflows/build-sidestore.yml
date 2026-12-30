@@ -1,0 +1,54 @@
+name: Build SideStore with SideSign PR15
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Check Xcode
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          xcodebuild -version
+
+      - name: Clone SideStore at fixed Nightly commit
+        run: |
+          git clone https://github.com/SideStore/SideStore.git src
+          cd src
+          git checkout --detach cd260851ae99bf1fc946b123db24e89c8cd21dc6
+          git submodule update --init --recursive
+          HEAD_SHA=$(git -C Dependencies/SideSign rev-parse HEAD)
+          echo "SideSign HEAD: $HEAD_SHA"
+          test "$HEAD_SHA" = "752d1ef602aa792a432ffa1e71646dc1ecf7363c"
+
+      - name: Apply SideSign PR #15
+        run: |
+          curl -fsSL https://github.com/SideStore/SideSign/pull/15.diff -o pr15.diff
+          git -C src/Dependencies/SideSign apply --check "$PWD/pr15.diff"
+          git -C src/Dependencies/SideSign apply "$PWD/pr15.diff"
+
+      - name: Run GrandSlamHeadersTests
+        working-directory: src/Dependencies/SideSign
+        run: |
+          swift test --filter GrandSlamHeadersTests
+
+      - name: Install build tools
+        run: brew install ldid xcbeautify
+
+      - name: Build SideStore IPA
+        working-directory: src
+        run: |
+          python3 scripts/ci/workflow.py set-marketing-version "0.7.0-pr15+cd260851"
+          python3 scripts/ci/workflow.py build
+          ls -lh SideStore.ipa
+          shasum -a 256 SideStore.ipa
+
+      - name: Upload SideStore IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SideStore-pr15-ipa
+          path: src/SideStore.ipa
