@@ -1,4 +1,4 @@
-name: Build SideStore with SideSign PR15
+name: Build SideStore with SideSign PR17
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15-intel
 
     steps:
       - name: Select latest Xcode
@@ -28,27 +28,22 @@ jobs:
           echo "SideSign HEAD: $HEAD_SHA"
           test "$HEAD_SHA" = "752d1ef602aa792a432ffa1e71646dc1ecf7363c"
 
-      - name: Apply SideSign PR #15
+      - name: Apply SideSign PR #17
         run: |
-          curl -fsSL https://github.com/SideStore/SideSign/pull/15.diff -o pr15.diff
-          git -C src/Dependencies/SideSign apply --check "$PWD/pr15.diff"
-          git -C src/Dependencies/SideSign apply "$PWD/pr15.diff"
-
-      - name: Run GrandSlamHeadersTests
-        working-directory: src/Dependencies/SideSign
-        run: |
-          swift test --filter GrandSlamHeadersTests
+          curl -fsSL https://github.com/SideStore/SideSign/pull/17.diff -o pr17.diff
+          git -C src/Dependencies/SideSign apply --check "$PWD/pr17.diff"
+          git -C src/Dependencies/SideSign apply "$PWD/pr17.diff"
 
       - name: Install ldid
         run: |
-          curl -fsSL https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_macosx_arm64 -o /usr/local/bin/ldid
+          curl -fsSL https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_macosx_x86_64 -o /usr/local/bin/ldid
           chmod +x /usr/local/bin/ldid
           which ldid
 
       - name: Build SideStore IPA
         working-directory: src
         run: |
-          python3 scripts/ci/workflow.py set-marketing-version "0.7.0-pr15+cd260851"
+          python3 scripts/ci/workflow.py set-marketing-version "0.7.0-pr17+cd260851"
           make -B build
           make fakesign
           make ipa
@@ -58,5 +53,5 @@ jobs:
       - name: Upload SideStore IPA
         uses: actions/upload-artifact@v4
         with:
-          name: SideStore-pr15-ipa
+          name: SideStore-pr17-ipa
           path: src/SideStore.ipa
